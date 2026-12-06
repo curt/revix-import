@@ -24,4 +24,4 @@ typecheck:
 check: lint typecheck test
 
 mutate:
-	$(BIN)/mutmut run
+	$(BIN)/mutmut run --max-children 4  # more workers make the database tests time out
