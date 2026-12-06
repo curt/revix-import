@@ -1,0 +1,38 @@
+{
+  "algorithm": "SHA-256 of the UTF-8 input, first 8 bytes as a big-endian integer, Base58 (Bitcoin alphabet), left-padded to 11 with \"1\"",
+  "source": "Revix.Import.IdUtils.generate_id/1, captured before its removal",
+  "vectors": [
+    {
+      "id": "eTvZk2tSGWz",
+      "input": "75d5ad05-af00-4ec3-b271-d4c45baf5467"
+    },
+    {
+      "id": "48eCn9LJZBy",
+      "input": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "id": "4H6WWjTqA3j",
+      "input": "ffffffff-ffff-ffff-ffff-ffffffffffff"
+    },
+    {
+      "id": "c5ptyowQUHF",
+      "input": "3f2504e0-4f89-11d3-9a0c-0305e82c3301"
+    },
+    {
+      "id": "8X3Ac75Kx29",
+      "input": "hello"
+    },
+    {
+      "id": "f5tDTsASJx3",
+      "input": ""
+    },
+    {
+      "id": "7xLn735aKAB",
+      "input": "my-place"
+    },
+    {
+      "id": "19CD8Zn4236",
+      "input": "pad-301"
+    }
+  ]
+}

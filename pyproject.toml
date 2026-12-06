@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "revix-import"
+version = "0.1.0"
+description = "Imports content from other systems into Revix through its import API"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "typer>=0.15",
+    "httpx>=0.28",
+    "psycopg[binary]>=3.2",
+    "timezonefinder>=6.5",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "respx>=0.22",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "mutmut>=3.2",
+]
+
+[project.scripts]
+revix-import = "revix_import.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/revix_import"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["timezonefinder.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+
+[tool.mutmut]
+source_paths = ["src/revix_import/"]
