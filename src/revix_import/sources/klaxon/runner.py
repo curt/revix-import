@@ -2,12 +2,12 @@
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 from uuid import UUID
 
 from revix_import.core.mapping import MappingRow
-from revix_import.core.payloads import EntryPayload, ImagePayload, PlacePayload
+from revix_import.core.payloads import EntryPayload, ImagePayload, PlacePayload, PostPayload
 from revix_import.core.report import Report
 from revix_import.core.revix_client import AuthError, Result, RevixError
 from revix_import.sources.klaxon.mapper import (
@@ -23,6 +23,7 @@ from revix_import.sources.klaxon.models import KlaxonCheckin, KlaxonPlace, Klaxo
 from revix_import.sources.klaxon.refs import Kind, uuid_to_base58
 
 SOURCE = "klaxon"
+MAX_REFERENCES = 64
 
 
 class Source(Protocol):
@@ -94,6 +95,7 @@ class Runner:
                 self.send_entry(map_post(found(self.db.get_post(id)), self.default_tz), overwrite)
 
     def send_entry(self, item: EntryItem, overwrite: bool) -> None:
+        payload = checked_references(item.payload)
         for ref, reason in item.left_out:
             self.report.left_out("image", ref, reason)
         for place in item.places:
@@ -106,8 +108,8 @@ class Runner:
             item.source_uri,
             overwrite,
             f"/entries/{item.id}",
-            item.payload.to_json(),
-            lambda client: client.put_entry(item.id, item.payload, overwrite=overwrite),
+            payload.to_json(),
+            lambda client: client.put_entry(item.id, payload, overwrite=overwrite),
         )
 
     def send_place(self, item: PlaceItem, overwrite: bool) -> None:
@@ -166,6 +168,22 @@ class Runner:
             MappingRow(SOURCE, kind, source_uri, id, result.uri, result.url, result.status)
         )
         self.report.sent(kind, result.status)
+
+
+def checked_references(payload: EntryPayload) -> EntryPayload:
+    image_ids = checked_ids(payload.image_ids, "photos")
+    if isinstance(payload, PostPayload):
+        return replace(
+            payload, image_ids=image_ids, place_ids=checked_ids(payload.place_ids, "places")
+        )
+    return replace(payload, image_ids=image_ids)
+
+
+def checked_ids(ids: tuple[str, ...], kind: str) -> tuple[str, ...]:
+    unique = tuple(dict.fromkeys(ids))
+    if len(unique) > MAX_REFERENCES:
+        raise PartFailed(f"Revix accepts at most {MAX_REFERENCES} {kind} per entry")
+    return unique
 
 
 def found[T](row: T | None) -> T:

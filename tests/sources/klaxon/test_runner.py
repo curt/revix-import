@@ -7,7 +7,7 @@ import pytest
 
 from revix_import.core.ids import generate_id
 from revix_import.core.mapping import MappingRow
-from revix_import.core.payloads import ImagePayload, PlacePayload
+from revix_import.core.payloads import ImagePayload, PlacePayload, PostPayload
 from revix_import.core.report import Report
 from revix_import.core.revix_client import AuthError, Conflict, Result
 from revix_import.sources.klaxon.mapper import ImageItem
@@ -433,3 +433,37 @@ def test_a_dry_run_of_a_chosen_place_shows_the_overwrite_and_keeps_accents() -> 
 
     assert printed[0].startswith(f"PUT /places/{PLACE_ID}?overwrite=true\n")
     assert '"name": "Café"' in printed[0]
+
+
+@pytest.mark.parametrize("kind", ["places", "photos"])
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_refuses_oversized_entries_before_processing_dependencies(kind: str, dry_run: bool) -> None:
+    places = tuple(replace(PLACE, id=UUID(int=i)) for i in range(1, 66))
+    photos = tuple(replace(PHOTO, media_id=UUID(int=i)) for i in range(1, 66))
+    post = replace(
+        POST,
+        lat=None,
+        lon=None,
+        places=places if kind == "places" else (),
+        attachments=photos if kind == "photos" else (),
+    )
+    run, client, media, _, report, printed = runner(FakeDb(post), dry_run=dry_run)
+
+    assert not run.one("post", post.id, overwrite=False)
+    assert f"at most 64 {kind}" in report.summary()
+    assert client.calls == []
+    assert media.fetched == []
+    assert printed == []
+
+
+def test_deduplicates_references_in_order_before_applying_the_limit() -> None:
+    post = replace(
+        POST, lat=None, lon=None, places=(PLACE, OTHER_PLACE) * 33, attachments=(PHOTO,) * 65
+    )
+    run, client, *_ = runner(FakeDb(post))
+
+    assert run.one("post", post.id, overwrite=False)
+    payload = client.sent[generate_id(str(post.id))]
+    assert isinstance(payload, PostPayload)
+    assert payload.place_ids == (PLACE_ID, generate_id(str(OTHER_PLACE.id)))
+    assert payload.image_ids == (PHOTO_ID,)
