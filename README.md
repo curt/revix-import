@@ -2,7 +2,7 @@
 
 Imports content from another system into [Revix](https://github.com/curt/revix) through its import API. The first source is Klaxon: public posts, check-ins, places, and their photos.
 
-Each object is read from Klaxon's database, turned into what Revix's `PUT /api/import/{places,images,entries}/:id` endpoints take, and sent under an id derived from its Klaxon UUID, so running the same import twice lands on the same Revix rows. Imported entries keep their original dates and reach no feed, follower, or notification.
+Each object is read from Klaxon's database, turned into what Revix's `PUT /api/import/{places,images,entries}/:id` endpoints take, and sent under an id derived from its Klaxon UUID, so running the same import twice lands on the same Revix rows. Imported entries keep their original dates and can appear in Revix's public Atom and RSS feeds. Imports send no federation deliveries or notifications.
 
 ## Setup
 
