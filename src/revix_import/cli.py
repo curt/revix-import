@@ -198,7 +198,13 @@ def open_runner(
         client = (
             None
             if dry_run
-            else stack.enter_context(RevixClient(config.revix_base_url, config.revix_token))
+            else stack.enter_context(
+                RevixClient(
+                    config.revix_base_url,
+                    config.revix_token,
+                    allow_insecure_loopback=config.allow_insecure_loopback,
+                )
+            )
         )
         yield Runner(
             db=db,

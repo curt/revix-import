@@ -112,3 +112,20 @@ def test_trims_only_slashes_from_base_urls() -> None:
 
     assert config.revix_base_url == "https://revix.example/X"
     assert config.klaxon_media_base_url == "https://media.example/bucketX"
+
+
+def test_http_requires_explicit_loopback_opt_in() -> None:
+    insecure = {**FULL, "REVIX_BASE_URL": "http://127.0.0.1:4000"}
+    with pytest.raises(ConfigError, match="HTTPS"):
+        load_config(insecure)
+    config = load_config({**insecure, "REVIX_ALLOW_INSECURE_LOOPBACK": "true"})
+    assert config.allow_insecure_loopback
+    assert config.revix_base_url == "http://127.0.0.1:4000"
+    with pytest.raises(ConfigError, match="HTTPS"):
+        load_config(
+            {
+                **insecure,
+                "REVIX_BASE_URL": "http://revix.test",
+                "REVIX_ALLOW_INSECURE_LOOPBACK": "true",
+            }
+        )

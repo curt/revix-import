@@ -18,6 +18,7 @@ Then fill in `.env`. Real environment variables win over it.
 | Setting | What it is |
 |---|---|
 | `REVIX_BASE_URL` | The Revix site to import into, e.g. `https://revix.example` |
+| `REVIX_ALLOW_INSECURE_LOOPBACK` | Set to `true` only for an HTTP development server on loopback. HTTPS is required by default. |
 | `REVIX_TOKEN` | An import token from that site (below). Not needed for `--dry-run` |
 | `KLAXON_DB_URL` | A PostgreSQL URL for Klaxon's database |
 | `KLAXON_PROFILE_ID` | The UUID of the Klaxon profile whose content to import |

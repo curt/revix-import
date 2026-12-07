@@ -5,6 +5,7 @@ import httpx
 import pytest
 import respx
 
+from revix_import.core.config import ConfigError
 from revix_import.core.payloads import ImagePayload, PlacePayload, PostPayload
 from revix_import.core.revix_client import (
     AuthError,
@@ -271,7 +272,7 @@ def test_translates_a_transport_failure_without_retrying_an_uncertain_write(
         side_effect=httpx.ReadTimeout("response timed out")
     )
 
-    with pytest.raises(RevixError, match="write outcome is unknown") as raised:
+    with pytest.raises(RevixError, match="Write outcome is unknown") as raised:
         client.put_place("PLACE111111", PLACE)
 
     assert raised.value.status_code is None
@@ -303,3 +304,10 @@ def test_does_not_retry_an_unrelated_503(client: RevixClient, sleeps: list[float
 
     assert sleeps == []
     assert route.call_count == 1
+
+
+def test_rejects_plain_http_before_constructing_an_authenticated_client() -> None:
+    with pytest.raises(ConfigError, match="HTTPS"):
+        RevixClient("http://revix.test", "rvx_token")
+    with pytest.raises(ConfigError, match="HTTPS"):
+        RevixClient("http://127.0.0.1:4000", "rvx_token")

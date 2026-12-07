@@ -8,6 +8,7 @@ from typing import Any, Literal, Self
 
 import httpx
 
+from revix_import.core.config import validate_revix_url
 from revix_import.core.payloads import EntryPayload, ImagePayload, PlacePayload
 
 type Status = Literal["created", "skipped", "overwritten"]
@@ -65,11 +66,14 @@ class RevixClient:
         sleep: Callable[[float], None] = time.sleep,
         rate_limit_waits: Sequence[float] = RATE_LIMIT_WAITS,
         timeout: float = 60.0,
+        allow_insecure_loopback: bool = False,
     ) -> None:
         if not token:
             raise ValueError("REVIX_TOKEN is needed to send anything to Revix")
+        destination = validate_revix_url(base_url, allow_insecure_loopback=allow_insecure_loopback)
         self.http = httpx.Client(
-            base_url=base_url.rstrip("/") + "/api/import",
+            base_url=destination + "/api/import",
+            trust_env=destination.startswith("https://"),
             headers={"authorization": f"Bearer {token}", "accept": "application/json"},
             timeout=timeout,
         )
@@ -106,7 +110,7 @@ class RevixClient:
                 response = self.http.put(path, params=params, **body)
             except httpx.RequestError as error:
                 raise RevixError(
-                    f"could not complete request ({type(error).__name__}); write outcome is unknown",
+                    f"request failed ({type(error).__name__}). Write outcome is unknown.",
                     None,
                 ) from error
             if retryable(response) and (wait := next(waits, None)) is not None:
