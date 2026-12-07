@@ -109,10 +109,25 @@ class RevixClient:
                     f"could not complete request ({type(error).__name__}); write outcome is unknown",
                     None,
                 ) from error
-            if response.status_code == 429 and (wait := next(waits, None)) is not None:
-                self.sleep(wait)
+            if retryable(response) and (wait := next(waits, None)) is not None:
+                self.sleep(retry_delay(response, wait))
                 continue
             return result(response)
+
+
+def retryable(response: httpx.Response) -> bool:
+    return response.status_code == 429 or (
+        response.status_code == 503 and json_body(response).get("error") == "import_busy"
+    )
+
+
+def retry_delay(response: httpx.Response, fallback: float) -> float:
+    # Revix supplies a delta in seconds. Cap the delay to bound the total wait.
+    try:
+        seconds = int(response.headers.get("retry-after", ""))
+    except ValueError:
+        return fallback
+    return min(seconds, 60) if seconds >= 0 else fallback
 
 
 def result(response: httpx.Response) -> Result:

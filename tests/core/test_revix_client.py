@@ -277,3 +277,29 @@ def test_translates_a_transport_failure_without_retrying_an_uncertain_write(
     assert raised.value.status_code is None
     assert route.call_count == 1
     assert sleeps == []
+
+
+@respx.mock
+def test_retries_revix_import_busy_using_the_retry_after_header(
+    client: RevixClient, sleeps: list[float]
+) -> None:
+    route = respx.put(f"{BASE}/api/import/places/PLACE111111")
+    route.side_effect = [
+        httpx.Response(503, json={"error": "import_busy"}, headers={"Retry-After": "1"}),
+        httpx.Response(201, json=WRITTEN),
+    ]
+
+    assert client.put_place("PLACE111111", PLACE).status == "created"
+    assert sleeps == [1]
+    assert route.call_count == 2
+
+
+@respx.mock
+def test_does_not_retry_an_unrelated_503(client: RevixClient, sleeps: list[float]) -> None:
+    route = respx.put(f"{BASE}/api/import/places/PLACE111111").respond(503, text="maintenance")
+
+    with pytest.raises(RevixError, match="maintenance"):
+        client.put_place("PLACE111111", PLACE)
+
+    assert sleeps == []
+    assert route.call_count == 1
