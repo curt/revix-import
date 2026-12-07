@@ -51,3 +51,4 @@ class KlaxonPost:
     location: str | None = None
     places: tuple[KlaxonPlace, ...] = ()
     attachments: tuple[KlaxonAttachment, ...] = ()
+    omitted_places: tuple[UUID, ...] = ()

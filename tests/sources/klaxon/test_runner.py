@@ -467,3 +467,12 @@ def test_deduplicates_references_in_order_before_applying_the_limit() -> None:
     assert isinstance(payload, PostPayload)
     assert payload.place_ids == (PLACE_ID, generate_id(str(OTHER_PLACE.id)))
     assert payload.image_ids == (PHOTO_ID,)
+
+
+def test_reports_places_omitted_from_a_public_post() -> None:
+    post = replace(POST, omitted_places=(PLACE.id,))
+    run, client, _, _, report, _ = runner(FakeDb(post))
+
+    assert run.one("post", post.id, overwrite=False)
+    assert ("place", PLACE_ID, False) not in client.calls
+    assert f"place {uuid_to_base58(PLACE.id)}: not an importable public place" in report.summary()

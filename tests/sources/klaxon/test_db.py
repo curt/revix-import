@@ -292,3 +292,29 @@ def test_leaves_no_transaction_open_between_reads(seed: Seed, db: KlaxonDb) -> N
     db.get_place(seed.place())
 
     assert db.conn.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
+
+
+def test_limits_private_place_data_to_fields_visible_on_the_checkin(
+    seed: Seed, db: KlaxonDb
+) -> None:
+    private_place = seed.place(visibility="private", source="Private notes", ele=123.0)
+    checkin = db.get_checkin(seed.checkin(private_place))
+
+    assert checkin is not None
+    assert checkin.place.title == "Blue Bird"
+    assert (checkin.place.lat, checkin.place.lon) == (39.75, -104.99)
+    assert checkin.place.source is None
+    assert checkin.place.ele is None
+
+
+def test_omits_nonpublic_links_from_a_public_post(seed: Seed, db: KlaxonDb) -> None:
+    post = seed.post()
+    private_place = seed.place(visibility="private", source="Private notes", ele=123.0)
+    public_place = seed.place("Park")
+    seed.insert("post_places", post_id=post, place_id=private_place)
+    seed.insert("post_places", post_id=post, place_id=public_place)
+
+    loaded = db.get_post(post)
+    assert loaded is not None
+    assert tuple(place.id for place in loaded.places) == (public_place,)
+    assert loaded.omitted_places == (private_place,)

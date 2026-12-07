@@ -96,6 +96,10 @@ class Runner:
 
     def send_entry(self, item: EntryItem, overwrite: bool) -> None:
         payload = checked_references(item.payload)
+        for place_id in item.omitted_places:
+            self.report.left_out(
+                "place", uuid_to_base58(place_id), "not an importable public place"
+            )
         for ref, reason in item.left_out:
             self.report.left_out("image", ref, reason)
         for place in item.places:

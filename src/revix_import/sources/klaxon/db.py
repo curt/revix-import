@@ -1,8 +1,8 @@
 """Reads Klaxon objects from its database, over a read-only connection.
 
 Only the profile's own published, public, local objects are found; posts must
-also be top-level (not replies) and dated. A place an object links to is read
-whatever its own visibility, since the object already shows it.
+also be top-level (not replies) and dated. A check-in requires its place and
+may carry the name and coordinates it already shows. Post links are optional.
 """
 
 from datetime import UTC, datetime
@@ -34,6 +34,11 @@ def shown(alias: str) -> str:
 
 
 PLACE_COLUMNS = "p.id, p.uri, p.title, p.source, p.lat, p.lon, p.ele"
+CHECKIN_PLACE_COLUMNS = (
+    "p.id, p.uri, p.title, p.lat, p.lon, "
+    f"CASE WHEN {shown('p')} THEN p.source END AS source, "
+    f"CASE WHEN {shown('p')} THEN p.ele END AS ele"
+)
 POST_FILTER = f"{shown('o')} AND o.in_reply_to_uri IS NULL AND o.published_at IS NOT NULL"
 CHECKIN_FILTER = f"{shown('o')} AND o.published_at IS NOT NULL"
 LISTS = {
@@ -79,8 +84,8 @@ class KlaxonDb:
         return None if row is None else place(row)
 
     def get_place_any(self, id: UUID) -> KlaxonPlace:
-        """A linked place, read whatever its own visibility."""
-        row = self.one(f"SELECT {PLACE_COLUMNS} FROM places p WHERE p.id = %(id)s", id)
+        """The required check-in place, limited to public check-in fields when hidden."""
+        row = self.one(f"SELECT {CHECKIN_PLACE_COLUMNS} FROM places p WHERE p.id = %(id)s", id)
         assert row is not None, f"no place {id}"
         return place(row)
 
@@ -111,7 +116,8 @@ class KlaxonDb:
         if row is None:
             return None
         places = self.all(
-            f"SELECT {PLACE_COLUMNS} FROM post_places pp JOIN places p ON p.id = pp.place_id"
+            f"SELECT {PLACE_COLUMNS}, ({shown('p')}) AS importable"
+            " FROM post_places pp JOIN places p ON p.id = pp.place_id"
             " WHERE pp.post_id = %(id)s ORDER BY pp.inserted_at, pp.id",
             id,
         )
@@ -125,7 +131,8 @@ class KlaxonDb:
             lon=row["lon"],
             ele=row["ele"],
             location=row["location"],
-            places=tuple(place(p) for p in places),
+            places=tuple(place(p) for p in places if p["importable"]),
+            omitted_places=tuple(p["id"] for p in places if not p["importable"]),
             attachments=self.attachments("post_attachments", "post_id", id),
         )
 

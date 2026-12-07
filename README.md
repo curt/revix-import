@@ -72,6 +72,7 @@ A check-in or post sends its places first, then its photos, then itself; a place
 ### What comes across
 
 - Only the profile's published, public, local objects. Posts must be top-level, not replies.
+- Linked places that are outside the profile's public import are omitted from posts and reported. A check-in keeps its required place's name and coordinates, with its description and elevation omitted when the place is outside that import.
 - A post's own location becomes a place of its own, named by its location text or its coordinates.
 - Times keep their original UTC moment; the zone comes from the check-in's place, or the post's first place or location, else the default.
 - Photos are JPEG, PNG, GIF, or WebP; others are left out and listed. Each photo's description becomes its alt text and its attachment caption its caption.

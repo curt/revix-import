@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Literal
+from uuid import UUID
 
 from revix_import.core.ids import generate_id
 from revix_import.core.payloads import (
@@ -53,6 +54,7 @@ class EntryItem:
     images: tuple[ImageItem, ...]
     left_out: tuple[tuple[str, str], ...]
     payload: EntryPayload
+    omitted_places: tuple[UUID, ...] = ()
 
 
 def map_place(place: KlaxonPlace) -> PlaceItem:
@@ -96,6 +98,7 @@ def map_post(post: KlaxonPost, default_tz: str) -> EntryItem:
 
     return EntryItem(
         kind="post",
+        omitted_places=post.omitted_places,
         id=generate_id(str(post.id)),
         source_uri=post.uri,
         places=places,
