@@ -261,3 +261,19 @@ def test_closes_its_connection_pool() -> None:
         pass
 
     assert client.http.is_closed
+
+
+@respx.mock
+def test_translates_a_transport_failure_without_retrying_an_uncertain_write(
+    client: RevixClient, sleeps: list[float]
+) -> None:
+    route = respx.put(f"{BASE}/api/import/places/PLACE111111").mock(
+        side_effect=httpx.ReadTimeout("response timed out")
+    )
+
+    with pytest.raises(RevixError, match="write outcome is unknown") as raised:
+        client.put_place("PLACE111111", PLACE)
+
+    assert raised.value.status_code is None
+    assert route.call_count == 1
+    assert sleeps == []

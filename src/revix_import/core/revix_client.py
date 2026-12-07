@@ -25,7 +25,7 @@ class Result:
 
 
 class RevixError(Exception):
-    def __init__(self, message: str, status_code: int) -> None:
+    def __init__(self, message: str, status_code: int | None) -> None:
         super().__init__(message)
         self.status_code = status_code
 
@@ -102,7 +102,13 @@ class RevixClient:
         params = {"overwrite": "true"} if overwrite else {}
         waits = iter(self.rate_limit_waits)
         while True:
-            response = self.http.put(path, params=params, **body)
+            try:
+                response = self.http.put(path, params=params, **body)
+            except httpx.RequestError as error:
+                raise RevixError(
+                    f"could not complete request ({type(error).__name__}); write outcome is unknown",
+                    None,
+                ) from error
             if response.status_code == 429 and (wait := next(waits, None)) is not None:
                 self.sleep(wait)
                 continue
