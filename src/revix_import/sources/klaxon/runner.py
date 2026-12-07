@@ -3,9 +3,11 @@
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from hashlib import sha256
 from typing import Any, Protocol
 from uuid import UUID
 
+from revix_import.core.ids import generate_id
 from revix_import.core.mapping import MappingRow
 from revix_import.core.payloads import EntryPayload, ImagePayload, PlacePayload, PostPayload
 from revix_import.core.report import Report
@@ -55,8 +57,8 @@ class PartFailed(Exception):
 class Runner:
     """Without a client, it's a dry run: it prints what it would send and sends nothing.
 
-    A place or photo is sent once per run, however many objects share it. Only the
-    chosen object is overwritten, along with its photos; never the places it links."""
+    A place or photo is sent once per run, however many objects share it.
+    Entry overwrites stage new photo versions before switching their links."""
 
     db: Source
     media: Media
@@ -104,8 +106,10 @@ class Runner:
             self.report.left_out("image", ref, reason)
         for place in item.places:
             self.send_place(place, overwrite=False)
-        for image in item.images:
-            self.send_image(image, overwrite)
+        images = {image.id: image for image in item.images}
+        replacement_for = item.id if overwrite else None
+        image_ids = tuple(self.send_image(images[id], replacement_for) for id in payload.image_ids)
+        payload = replace(payload, image_ids=image_ids)
         self.put(
             item.kind,
             item.id,
@@ -127,17 +131,26 @@ class Runner:
             lambda client: client.put_place(item.id, item.payload, overwrite=overwrite),
         )
 
-    def send_image(self, item: ImageItem, overwrite: bool) -> None:
+    def send_image(self, item: ImageItem, replacement_for: str | None) -> str:
+        data = None
+        if replacement_for is not None:
+            data = self.fetch_image(item)
+            item = replace(item, id=replacement_image_id(replacement_for, item, data))
+
         preview = {"file": item.key, "alt": item.alt, "caption": item.caption}
 
         def upload(client: Client) -> Result:
-            try:
-                data = self.media.fetch(item)
-            except MediaError as error:
-                raise PartFailed(f"image {item.id}: {error}") from error
-            return client.put_image(item.id, item.payload(data), overwrite=overwrite)
+            content = self.fetch_image(item) if data is None else data
+            return client.put_image(item.id, item.payload(content), overwrite=False)
 
-        self.put("image", item.id, None, overwrite, f"/images/{item.id}", preview, upload)
+        self.put("image", item.id, None, False, f"/images/{item.id}", preview, upload)
+        return item.id
+
+    def fetch_image(self, item: ImageItem) -> bytes:
+        try:
+            return self.media.fetch(item)
+        except MediaError as error:
+            raise PartFailed(f"image {item.id}: {error}") from error
 
     def put(
         self,
@@ -172,6 +185,12 @@ class Runner:
             MappingRow(SOURCE, kind, source_uri, id, result.uri, result.url, result.status)
         )
         self.report.sent(kind, result.status)
+
+
+def replacement_image_id(entry_id: str, image: ImageItem, data: bytes) -> str:
+    fields = [entry_id, image.id, image.filename, image.content_type, image.alt, image.caption]
+    revision = json.dumps([*fields, sha256(data).hexdigest()], ensure_ascii=False)
+    return generate_id(f"klaxon:image:replacement:{revision}")
 
 
 def checked_references(payload: EntryPayload) -> EntryPayload:

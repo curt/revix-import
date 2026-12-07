@@ -7,7 +7,7 @@ import pytest
 
 from revix_import.core.ids import generate_id
 from revix_import.core.mapping import MappingRow
-from revix_import.core.payloads import ImagePayload, PlacePayload, PostPayload
+from revix_import.core.payloads import CheckinPayload, ImagePayload, PlacePayload, PostPayload
 from revix_import.core.report import Report
 from revix_import.core.revix_client import AuthError, Conflict, Result
 from revix_import.sources.klaxon.mapper import ImageItem, attachment_image_id
@@ -210,16 +210,21 @@ def test_imports_a_checkin_place_then_photos_then_the_checkin() -> None:
     ]
 
 
-def test_overwriting_an_entry_overwrites_its_photos_but_not_its_place() -> None:
+def test_overwriting_an_entry_links_a_new_photo_version_and_keeps_its_place() -> None:
     run, client, *_ = runner(FakeDb(CHECKIN))
 
-    run.one("checkin", CHECKIN.id, overwrite=True)
+    assert run.one("checkin", CHECKIN.id, overwrite=True)
 
+    [photo] = [id for kind, id, _ in client.calls if kind == "image"]
+    assert photo != PHOTO_ID
     assert client.calls == [
         ("place", PLACE_ID, False),
-        ("image", PHOTO_ID, True),
+        ("image", photo, False),
         ("entry", CHECKIN_ID, True),
     ]
+    payload = client.sent[CHECKIN_ID]
+    assert isinstance(payload, CheckinPayload)
+    assert payload.image_ids == (photo,)
 
 
 def test_overwrites_a_place_when_it_is_the_one_chosen() -> None:
@@ -361,7 +366,7 @@ def test_a_dry_run_prints_what_it_would_send_and_sends_nothing() -> None:
     assert run.one("checkin", CHECKIN.id, overwrite=True)
 
     assert client.calls == []
-    assert media.fetched == []
+    assert len(media.fetched) == 1
     assert mapping.rows == []
     assert report.summary() == "Nothing imported."
     text = "\n".join(printed)
@@ -369,7 +374,13 @@ def test_a_dry_run_prints_what_it_would_send_and_sends_nothing() -> None:
     assert '"name": "Blue Bird"' in text
     key = f"media/checkin/{uuid_to_base58(PHOTO.media_id)}/raw.jpg"
     image_line = f'{{"file": "{key}", "alt": "A cup", "caption": null}}'
-    assert f"PUT /images/{PHOTO_ID}?overwrite=true\n{image_line}" in text
+    image_request = next(line for line in printed if line.startswith("PUT /images/"))
+    image_path, body = image_request.split("\n", 1)
+    photo = image_path.rsplit("/", 1)[1]
+    assert photo != PHOTO_ID
+    assert "?" not in photo
+    assert body == image_line
+    assert f'"image_ids": ["{photo}"]' in text
     assert f"PUT /entries/{CHECKIN_ID}?overwrite=true\n" in text
     assert '"place_id": "' + PLACE_ID + '"' in text
     assert f"PUT /places/{PLACE_ID}?overwrite" not in text
@@ -489,3 +500,38 @@ def test_shared_media_keeps_different_attachment_captions() -> None:
         "Morning",
         "Evening",
     ]
+
+
+def test_rejected_entry_overwrite_leaves_its_existing_shared_image_untouched() -> None:
+    client = FakeClient(errors={CHECKIN_ID: Conflict("tombstoned", 409)})
+    previous = ImagePayload(b"existing photo", "old.jpg", "image/jpeg")
+    client.sent[PHOTO_ID] = previous
+    run, client, _, _, report, _ = runner(FakeDb(CHECKIN), client)
+
+    assert not run.one("checkin", CHECKIN.id, overwrite=True)
+    assert client.sent[PHOTO_ID] == previous
+    [replacement] = [call for call in client.calls if call[0] == "image"]
+    assert replacement[1] != PHOTO_ID
+    assert replacement[2] is False
+    assert "tombstoned" in report.summary()
+
+
+def test_replacement_ids_are_stable_for_retries_and_change_with_the_photo_bytes() -> None:
+    class SourcePhoto(FakeMedia):
+        def __init__(self, content: bytes) -> None:
+            super().__init__()
+            self.content = content
+
+        def fetch(self, image: ImageItem) -> bytes:
+            self.fetched.append(image.key)
+            return self.content
+
+    def import_photo(content: bytes) -> str:
+        run, client, *_ = runner(FakeDb(CHECKIN), media=SourcePhoto(content))
+        assert run.one("checkin", CHECKIN.id, overwrite=True)
+        [photo] = [id for kind, id, _ in client.calls if kind == "image"]
+        return photo
+
+    first = import_photo(b"first")
+    assert import_photo(b"first") == first
+    assert import_photo(b"changed") != first

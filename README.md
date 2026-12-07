@@ -62,8 +62,8 @@ Everything of one kind takes `--all`, and nothing less:
 .venv/bin/revix-import klaxon posts --all
 ```
 
-- `--dry-run` reads and maps, prints each request it would send, and sends nothing.
-- `--overwrite` replaces an object Revix already has; without it, that object is skipped. It works only on a single object. Overwriting a check-in or post replaces its photos too, but never the places it links to; a place is overwritten only when it's the one named.
+- `--dry-run` reads and maps, prints each request it would send to Revix without writing anything there. On an entry overwrite it also reads source photos to compute their replacement IDs.
+- `--overwrite` replaces an object Revix already has; without it, that object is skipped. It works only on a single object. Overwriting a check-in or post stages new photo versions and switches the entry's links after those uploads succeed. A rejected overwrite can leave unattached replacements, and existing photos remain intact. Linked places are reused, and a place is overwritten only when it is the one named.
 - `--mapping FILE` names the mapping file (default `klaxon-mapping.csv`).
 - `--default-tz ZONE` overrides `DEFAULT_TZ` for the run.
 
