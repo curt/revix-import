@@ -65,6 +65,7 @@ class Runner:
     default_tz: str
     echo: Callable[[str], None]
     sent: set[tuple[str, str]] = field(default_factory=set)
+    previewed: set[tuple[str, str]] = field(default_factory=set)
 
     def all(self, kind: Kind) -> bool:
         results = [self.one(kind, id, overwrite=False) for id in self.db.list_ids(kind)]
@@ -144,12 +145,15 @@ class Runner:
     ) -> None:
         # Ids are unique per table: a post's inline place shares the post's id.
         table = path.split("/")[1]
-        if (table, id) in self.sent:
-            return
-        self.sent.add((table, id))
+        key = (table, id)
         if self.client is None:
+            if key in self.previewed:
+                return
+            self.previewed.add(key)
             query = "?overwrite=true" if overwrite else ""
             self.echo(f"PUT {path}{query}\n{json.dumps(preview, ensure_ascii=False)}")
+            return
+        if key in self.sent:
             return
         try:
             result = send(self.client)
@@ -157,6 +161,7 @@ class Runner:
             raise
         except RevixError as error:
             raise PartFailed(f"{kind} {id}: {error}") from error
+        self.sent.add(key)
         self.mapping.write(
             MappingRow(SOURCE, kind, source_uri, id, result.uri, result.url, result.status)
         )

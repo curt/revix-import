@@ -330,6 +330,23 @@ def test_all_keeps_going_after_a_failure_and_says_it_failed() -> None:
     assert report.failed
 
 
+def test_a_failed_shared_dependency_is_retried_for_the_next_entry() -> None:
+    class FlakyMedia(FakeMedia):
+        def fetch(self, image: ImageItem) -> bytes:
+            if not self.fetched:
+                self.fetched.append(image.key)
+                raise MediaError("temporary failure")
+            return super().fetch(image)
+
+    second = replace(SECOND_CHECKIN, attachments=(PHOTO,))
+    run, client, media, _, report, _ = runner(FakeDb(CHECKIN, second), media=FlakyMedia())
+
+    assert not run.all("checkin")
+    assert len(media.fetched) == 2
+    assert [kind for kind, _, _ in client.calls] == ["place", "image", "entry"]
+    assert "temporary failure" in report.summary()
+
+
 def test_all_never_overwrites() -> None:
     run, client, *_ = runner(FakeDb(CHECKIN))
 
