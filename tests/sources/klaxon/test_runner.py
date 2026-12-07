@@ -10,7 +10,7 @@ from revix_import.core.mapping import MappingRow
 from revix_import.core.payloads import ImagePayload, PlacePayload, PostPayload
 from revix_import.core.report import Report
 from revix_import.core.revix_client import AuthError, Conflict, Result
-from revix_import.sources.klaxon.mapper import ImageItem
+from revix_import.sources.klaxon.mapper import ImageItem, attachment_image_id
 from revix_import.sources.klaxon.media import MediaError
 from revix_import.sources.klaxon.models import (
     KlaxonAttachment,
@@ -76,7 +76,7 @@ POST = KlaxonPost(
 )
 
 PLACE_ID = generate_id(str(PLACE.id))
-PHOTO_ID = generate_id(str(PHOTO.media_id))
+PHOTO_ID = attachment_image_id(PHOTO.media_id, PHOTO.caption)
 CHECKIN_ID = generate_id(str(CHECKIN.id))
 
 
@@ -476,3 +476,16 @@ def test_reports_places_omitted_from_a_public_post() -> None:
     assert run.one("post", post.id, overwrite=False)
     assert ("place", PLACE_ID, False) not in client.calls
     assert f"place {uuid_to_base58(PLACE.id)}: not an importable public place" in report.summary()
+
+
+def test_shared_media_keeps_different_attachment_captions() -> None:
+    first = replace(CHECKIN, attachments=(replace(PHOTO, caption="Morning"),))
+    second = replace(SECOND_CHECKIN, attachments=(replace(PHOTO, caption="Evening"),))
+    run, client, *_ = runner(FakeDb(first, second))
+
+    assert run.all("checkin")
+    uploaded = [client.sent[id] for kind, id, _ in client.calls if kind == "image"]
+    assert [image.caption for image in uploaded if isinstance(image, ImagePayload)] == [
+        "Morning",
+        "Evening",
+    ]

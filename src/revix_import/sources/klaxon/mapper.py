@@ -137,7 +137,7 @@ def map_attachments(
             continue
         images.append(
             ImageItem(
-                id=generate_id(str(attachment.media_id)),
+                id=attachment_image_id(attachment.media_id, attachment.caption),
                 key=f"media/{attachment.scope}/{b58}/raw.{ext}",
                 filename=f"{b58}.{ext}",
                 content_type=attachment.mime_type,
@@ -146,6 +146,11 @@ def map_attachments(
             )
         )
     return tuple(images), tuple(left_out)
+
+
+def attachment_image_id(media_id: UUID, caption: str | None) -> str:
+    # Revix stores captions on images, so only identical captions can share a row.
+    return generate_id(f"klaxon:image:caption:{media_id}:{blank(caption) or ''}")
 
 
 def blank(text: str | None) -> str | None:

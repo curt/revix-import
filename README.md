@@ -75,7 +75,7 @@ A check-in or post sends its places first, then its photos, then itself; a place
 - Linked places that are outside the profile's public import are omitted from posts and reported. A check-in keeps its required place's name and coordinates, with its description and elevation omitted when the place is outside that import.
 - A post's own location becomes a place of its own, named by its location text or its coordinates.
 - Times keep their original UTC moment; the zone comes from the check-in's place, or the post's first place or location, else the default.
-- Photos are JPEG, PNG, GIF, or WebP; others are left out and listed. Each photo's description becomes its alt text and its attachment caption its caption.
+- Photos are JPEG, PNG, GIF, or WebP; others are left out and listed. Each photo's description becomes its alt text. Attachments that use the same photo with different captions get separate Revix image IDs.
 
 ### The mapping file
 
@@ -89,6 +89,8 @@ klaxon,checkin,https://klaxon.example/places/6p6Md9y52eRt1U8UbJAuGi/checkins/PPE
 ```
 
 `source_uri` is empty for photos and for places made from a post's location. `status` is `created`, `skipped`, or `overwritten`.
+
+Entries imported by an older version keep their existing photo links until re-imported with `--overwrite`. Place and entry IDs are unchanged.
 
 ## Development
 

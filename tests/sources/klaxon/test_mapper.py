@@ -74,7 +74,7 @@ def test_image_comes_from_the_raw_media_file() -> None:
     b58 = uuid_to_base58(MEDIA_UUID)
 
     assert image == ImageItem(
-        id=generate_id(str(MEDIA_UUID)),
+        id=generate_id(f"klaxon:image:caption:{MEDIA_UUID}:Morning"),
         key=f"media/post/{b58}/raw.jpg",
         filename=f"{b58}.jpg",
         content_type="image/jpeg",
@@ -148,7 +148,7 @@ def test_checkin_carries_its_place_photos_and_local_zone() -> None:
             starts_at=CHECKED_IN,
             starts_tz="America/Denver",
             place_id=generate_id(str(PLACE_UUID)),
-            image_ids=(generate_id(str(MEDIA_UUID)),),
+            image_ids=(generate_id(f"klaxon:image:caption:{MEDIA_UUID}:Morning"),),
         ),
     )
 
@@ -214,7 +214,10 @@ def test_post_without_a_place_uses_the_default_zone_and_keeps_photo_order() -> N
         published_at=PUBLISHED,
         published_tz="America/Chicago",
         place_ids=(),
-        image_ids=(generate_id(str(MEDIA_UUID)), generate_id(str(HEIC_UUID))),
+        image_ids=(
+            generate_id(f"klaxon:image:caption:{MEDIA_UUID}:Morning"),
+            generate_id(f"klaxon:image:caption:{HEIC_UUID}:"),
+        ),
     )
     assert item.left_out == ()
 
@@ -241,5 +244,7 @@ def test_post_keeps_its_klaxon_uri() -> None:
 def test_keeps_going_past_an_unsupported_photo() -> None:
     item = map_post(post(attachments=(HEIC, PHOTO)), "UTC")
 
-    assert [image.id for image in item.images] == [generate_id(str(MEDIA_UUID))]
+    assert [image.id for image in item.images] == [
+        generate_id(f"klaxon:image:caption:{MEDIA_UUID}:Morning")
+    ]
     assert item.left_out == ((uuid_to_base58(HEIC_UUID), "unsupported type image/heic"),)
