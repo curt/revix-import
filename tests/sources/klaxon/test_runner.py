@@ -6,12 +6,14 @@ from uuid import UUID
 import pytest
 
 from revix_import.core.ids import generate_id
+from revix_import.core.items import ImageItem
 from revix_import.core.mapping import MappingRow
+from revix_import.core.media import MediaError
 from revix_import.core.payloads import CheckinPayload, ImagePayload, PlacePayload, PostPayload
 from revix_import.core.report import Report
 from revix_import.core.revix_client import AuthError, Conflict, Result
-from revix_import.sources.klaxon.mapper import ImageItem, attachment_image_id
-from revix_import.sources.klaxon.media import MediaError
+from revix_import.core.runner import Runner, replacement_image_id
+from revix_import.sources.klaxon.mapper import attachment_image_id, map_checkin
 from revix_import.sources.klaxon.models import (
     KlaxonAttachment,
     KlaxonCheckin,
@@ -19,7 +21,7 @@ from revix_import.sources.klaxon.models import (
     KlaxonPost,
 )
 from revix_import.sources.klaxon.refs import uuid_to_base58
-from revix_import.sources.klaxon.runner import Runner
+from revix_import.sources.klaxon.runner import klaxon_runner
 
 PLACE = KlaxonPlace(
     UUID("11111111-1111-4111-8111-111111111111"),
@@ -151,13 +153,13 @@ def runner(
     client: FakeClient | None = None,
     media: FakeMedia | None = None,
     dry_run: bool = False,
-) -> tuple[Runner, FakeClient, FakeMedia, FakeMapping, Report, list[str]]:
+) -> tuple[Runner[UUID], FakeClient, FakeMedia, FakeMapping, Report, list[str]]:
     client = client or FakeClient()
     media = media or FakeMedia()
     mapping = FakeMapping()
     report = Report()
     printed: list[str] = []
-    run = Runner(
+    run = klaxon_runner(
         db=db,
         media=media,
         client=None if dry_run else client,
@@ -216,7 +218,10 @@ def test_overwriting_an_entry_links_a_new_photo_version_and_keeps_its_place() ->
     assert run.one("checkin", CHECKIN.id, overwrite=True)
 
     [photo] = [id for kind, id, _ in client.calls if kind == "image"]
-    assert photo != PHOTO_ID
+    item = map_checkin(CHECKIN, "America/Chicago").images[0]
+    assert photo == replacement_image_id(
+        "klaxon", CHECKIN_ID, item, b"bytes of " + PHOTO_ID.encode()
+    )
     assert client.calls == [
         ("place", PLACE_ID, False),
         ("image", photo, False),
@@ -390,7 +395,7 @@ def test_writes_mapping_rows_to_a_real_file(tmp_path: Path) -> None:
     from revix_import.core.mapping import MappingWriter
 
     path = tmp_path / "mapping.csv"
-    run = Runner(
+    run = klaxon_runner(
         db=FakeDb(PLACE),
         media=FakeMedia(),
         client=FakeClient(),
@@ -535,3 +540,14 @@ def test_replacement_ids_are_stable_for_retries_and_change_with_the_photo_bytes(
     first = import_photo(b"first")
     assert import_photo(b"first") == first
     assert import_photo(b"changed") != first
+
+
+def test_replacement_photo_ids_are_pinned() -> None:
+    # Ids are a contract: changing these breaks re-runs of earlier overwrites.
+    photo = ImageItem(
+        "PHoTo111111", "media/checkin/K/raw.jpg", "K.jpg", "image/jpeg", "A cup", "Café"
+    )
+    bare = ImageItem("PHoTo111111", "k", "K.png", "image/png", None, None)
+
+    assert replacement_image_id("klaxon", "CHECK111111", photo, b"bytes") == "8y3ynrcfuP6"
+    assert replacement_image_id("klaxon", "CHECK111111", bare, b"") == "KLVBxKJwnXT"

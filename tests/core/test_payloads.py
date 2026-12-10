@@ -96,3 +96,18 @@ def test_image_sends_only_the_text_it_has() -> None:
     full = ImagePayload(b"x", "b.png", "image/png", alt="A", caption="C")
     assert full.form_fields() == {"alt": "A", "caption": "C"}
     assert ImagePayload(b"x", "b.png", "image/png").form_fields() == {}
+
+
+def test_post_sends_tags_only_when_it_has_a_list() -> None:
+    post = PostPayload("A walk", None, datetime(2023, 7, 1, tzinfo=UTC), "UTC")
+
+    assert "tags" not in post.to_json()
+    assert PostPayload(
+        "A walk", None, datetime(2023, 7, 1, tzinfo=UTC), "UTC", tags=("Hiking", "Desert")
+    ).to_json()["tags"] == ["Hiking", "Desert"]
+    assert (
+        PostPayload("A walk", None, datetime(2023, 7, 1, tzinfo=UTC), "UTC", tags=()).to_json()[
+            "tags"
+        ]
+        == []
+    )

@@ -10,13 +10,14 @@ from typer.testing import CliRunner
 
 from revix_import import cli
 from revix_import.core.config import Config, from_env
+from revix_import.core.media import MediaFetcher
 from revix_import.core.report import Report
 from revix_import.core.revix_client import AuthError, RevixClient
+from revix_import.core.runner import Runner
 from revix_import.sources.klaxon import cli as klaxon_cli
 from revix_import.sources.klaxon.config import KlaxonConfig, load_klaxon_config
 from revix_import.sources.klaxon.db import KlaxonDb
-from revix_import.sources.klaxon.media import MediaFetcher
-from revix_import.sources.klaxon.runner import Runner
+from revix_import.sources.klaxon.runner import KlaxonSource
 
 KNOWN = UUID("75d5ad05-af00-4ec3-b271-d4c45baf5467")
 KNOWN_B58 = "FYweZQaXBEXj9rtNdZdsRG"
@@ -303,7 +304,8 @@ def test_open_runner_wires_the_real_parts(monkeypatch: pytest.MonkeyPatch, tmp_p
         assert isinstance(runner.media, MediaFetcher)
         assert runner.media.base_url == "https://media.test"
         assert runner.report is report
-        assert runner.default_tz == "UTC"
+        assert isinstance(runner.source, KlaxonSource)
+        assert runner.source.default_tz == "UTC"
         assert runner.mapping.path == tmp_path / "m.csv"  # type: ignore[attr-defined]
         client = runner.client
 

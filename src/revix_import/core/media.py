@@ -1,11 +1,11 @@
-"""Fetches Klaxon's raw photo files from where its media are served (a public bucket)."""
+"""Fetches a source's photo files over HTTP, by key under a base URL."""
 
 from types import TracebackType
 from typing import Self
 
 import httpx
 
-from revix_import.sources.klaxon.mapper import ImageItem
+from revix_import.core.items import ImageItem
 
 # Revix's request body limit (Plug's default for multipart) is 8 MB.
 MAX_BYTES = 8_000_000

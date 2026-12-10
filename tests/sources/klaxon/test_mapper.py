@@ -5,11 +5,9 @@ from uuid import UUID
 import pytest
 
 from revix_import.core.ids import generate_id
+from revix_import.core.items import EntryItem, ImageItem, PlaceItem
 from revix_import.core.payloads import CheckinPayload, ImagePayload, PlacePayload, PostPayload
 from revix_import.sources.klaxon.mapper import (
-    EntryItem,
-    ImageItem,
-    PlaceItem,
     map_checkin,
     map_place,
     map_post,

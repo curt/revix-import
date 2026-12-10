@@ -4,6 +4,7 @@ from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Annotated
+from uuid import UUID
 
 import psycopg
 import typer
@@ -11,13 +12,14 @@ import typer
 from revix_import.commands import All, DefaultTz, DryRun, Overwrite, run, usage_error
 from revix_import.core.config import Config
 from revix_import.core.mapping import MappingWriter
+from revix_import.core.media import MediaFetcher
 from revix_import.core.report import Report
 from revix_import.core.revix_client import RevixClient
+from revix_import.core.runner import Runner
 from revix_import.sources.klaxon.config import KlaxonConfig, load_klaxon_config
 from revix_import.sources.klaxon.db import KlaxonDb
-from revix_import.sources.klaxon.media import MediaFetcher
 from revix_import.sources.klaxon.refs import Kind, RefError, parse_ref
-from revix_import.sources.klaxon.runner import Runner
+from revix_import.sources.klaxon.runner import klaxon_runner
 
 klaxon = typer.Typer(
     no_args_is_help=True, help="Import public posts, check-ins, and places from Klaxon."
@@ -133,7 +135,7 @@ def import_all(
 
 
 def run_klaxon(
-    action: Callable[[Runner], bool], dry_run: bool, mapping: Path, default_tz: str | None
+    action: Callable[[Runner[UUID]], bool], dry_run: bool, mapping: Path, default_tz: str | None
 ) -> None:
     run(
         load_source=load_klaxon_config,
@@ -155,7 +157,7 @@ def open_runner(
     mapping: Path,
     default_tz: str,
     report: Report,
-) -> Iterator[Runner]:
+) -> Iterator[Runner[UUID]]:
     with ExitStack() as stack:
         db = stack.enter_context(KlaxonDb.connect(klaxon_config.db_url, klaxon_config.profile_id))
         media = stack.enter_context(MediaFetcher(klaxon_config.media_base_url))
@@ -170,7 +172,7 @@ def open_runner(
                 )
             )
         )
-        yield Runner(
+        yield klaxon_runner(
             db=db,
             media=media,
             client=client,

@@ -2,8 +2,8 @@ import httpx
 import pytest
 import respx
 
-from revix_import.sources.klaxon.mapper import ImageItem
-from revix_import.sources.klaxon.media import MediaError, MediaFetcher
+from revix_import.core.items import ImageItem
+from revix_import.core.media import MediaError, MediaFetcher
 
 BASE = "https://media.test/bucket"
 IMAGE = ImageItem("PHoTo111111", "media/post/Abc/raw.jpg", "Abc.jpg", "image/jpeg", None, None)

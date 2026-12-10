@@ -79,9 +79,11 @@ class PostPayload:
     published_tz: str
     place_ids: tuple[str, ...] = ()
     image_ids: tuple[str, ...] = ()
+    # None leaves the entry's tags alone; a tuple sets them exactly.
+    tags: tuple[str, ...] | None = None
 
     def to_json(self) -> Json:
-        return {
+        json: Json = {
             "type": "post",
             "name": self.name,
             "content": self.content,
@@ -90,6 +92,9 @@ class PostPayload:
             "place_ids": list(self.place_ids),
             "image_ids": list(self.image_ids),
         }
+        if self.tags is not None:
+            json["tags"] = list(self.tags)
+        return json
 
 
 type EntryPayload = CheckinPayload | PostPayload

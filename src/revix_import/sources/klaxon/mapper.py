@@ -1,14 +1,11 @@
 """Turns Klaxon rows into what the import API takes. Pure: no database or network."""
 
-from dataclasses import dataclass
-from typing import Literal
 from uuid import UUID
 
 from revix_import.core.ids import generate_id
+from revix_import.core.items import EntryItem, ImageItem, PlaceItem
 from revix_import.core.payloads import (
     CheckinPayload,
-    EntryPayload,
-    ImagePayload,
     PlacePayload,
     PostPayload,
 )
@@ -23,38 +20,6 @@ from revix_import.sources.klaxon.refs import uuid_to_base58
 
 # Revix takes these; the extension is the one Klaxon gave the raw file.
 EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp"}
-
-
-@dataclass(frozen=True)
-class PlaceItem:
-    id: str
-    source_uri: str | None
-    payload: PlacePayload
-
-
-@dataclass(frozen=True)
-class ImageItem:
-    id: str
-    key: str
-    filename: str
-    content_type: str
-    alt: str | None
-    caption: str | None
-
-    def payload(self, data: bytes) -> ImagePayload:
-        return ImagePayload(data, self.filename, self.content_type, self.alt, self.caption)
-
-
-@dataclass(frozen=True)
-class EntryItem:
-    kind: Literal["checkin", "post"]
-    id: str
-    source_uri: str
-    places: tuple[PlaceItem, ...]
-    images: tuple[ImageItem, ...]
-    left_out: tuple[tuple[str, str], ...]
-    payload: EntryPayload
-    omitted_places: tuple[UUID, ...] = ()
 
 
 def map_place(place: KlaxonPlace) -> PlaceItem:
@@ -98,7 +63,7 @@ def map_post(post: KlaxonPost, default_tz: str) -> EntryItem:
 
     return EntryItem(
         kind="post",
-        omitted_places=post.omitted_places,
+        omitted_places=tuple(uuid_to_base58(id) for id in post.omitted_places),
         id=generate_id(str(post.id)),
         source_uri=post.uri,
         places=places,

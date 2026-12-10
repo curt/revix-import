@@ -27,6 +27,8 @@ For a narrow run during work, use `.venv/bin/pytest tests/sources/klaxon/test_ru
   - `ids.py`: Base58 and `generate_id`, which must match Revix's deterministic ids
   - `payloads.py`: what each endpoint takes
   - `revix_client.py`: the httpx client, typed errors, and retries
+  - `items.py`: what a mapper hands the runner; `media.py`: fetches photos by key under a base URL
+  - `runner.py`: sends one object's places, then photos, then the entry, for any `Source`
   - `timezones.py`, `mapping.py` (the CSV mapping file), `report.py` (the end-of-run summary)
 - `src/revix_import/sources/klaxon/`: everything Klaxon-specific
   - `cli.py`: the `klaxon` command group; `config.py`: its settings
@@ -34,8 +36,7 @@ For a narrow run during work, use `.venv/bin/pytest tests/sources/klaxon/test_ru
   - `db.py`: read-only queries
   - `models.py`: row types
   - `mapper.py`: rows to payloads, as pure functions
-  - `media.py`: fetches raw photos
-  - `runner.py`: sends one object's places, then photos, then the entry
+  - `runner.py`: `KlaxonSource`, Klaxon as the core runner's source
 - `src/revix_import/cli.py`: the Typer app, which mounts each source's group
 - `src/revix_import/commands.py`: what every source's commands share: options, settings, exit codes, `run`
 
