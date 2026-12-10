@@ -1,6 +1,7 @@
+from dataclasses import replace
 from datetime import UTC, datetime
 
-from revix_import.core.items import EntryItem, PlaceItem
+from revix_import.core.items import EntryItem, ImageItem, PlaceItem
 from revix_import.core.mapping import MappingRow
 from revix_import.core.payloads import EntryPayload, ImagePayload, PlacePayload, PostPayload
 from revix_import.core.report import Report
@@ -81,3 +82,57 @@ def test_labels_a_missing_object_by_the_sources_label() -> None:
     assert not runner(report, Rows()).one("post", 2, overwrite=False)
 
     assert report.summary() == "failed:\n  post #2: not found"
+
+
+class Recorder(Client):
+    def __init__(self) -> None:
+        self.entries: list[EntryPayload] = []
+        self.images: list[str] = []
+
+    def put_image(self, id: str, image: ImagePayload, *, overwrite: bool = False) -> Result:
+        self.images.append(id)
+        return Result("created", id, None, None)
+
+    def put_entry(self, id: str, entry: EntryPayload, *, overwrite: bool = False) -> Result:
+        self.entries.append(entry)
+        return Result("overwritten", id, f"https://revix.test/posts/{id}", None)
+
+
+class Bytes:
+    def fetch(self, image: ImageItem) -> bytes:
+        return image.id.encode()
+
+
+def test_an_overwrite_points_inline_photos_at_their_new_versions() -> None:
+    photo = ImageItem("PHoTo111111", "a.jpg", "a.jpg", "image/jpeg", None, None)
+    other = ImageItem("PHoTo222222", "b.jpg", "b.jpg", "image/jpeg", None, None)
+    content = (
+        "Intro\n\n![x](attachment:PHoTo111111)\n\n"
+        "![](attachment:PHoTo222222)\n\nattachment:PHoTo111111 in prose\n\n"
+        "![](attachment:NoTSeNT1111)"
+    )
+    post = replace(
+        POST,
+        images=(photo, other),
+        payload=replace(POST.payload, content=content, image_ids=(photo.id, other.id)),
+    )
+
+    class Source(OneItemSource):
+        def item(self, kind: str, ref: int) -> PlaceItem | EntryItem:
+            return post
+
+    client = Recorder()
+    run = Runner(Source(), Bytes(), client, Rows(), Report(), lambda _: None)
+
+    assert run.one("post", 1, overwrite=True)
+
+    new_photo, new_other = client.images
+    assert {new_photo, new_other}.isdisjoint({photo.id, other.id})
+    [sent] = client.entries
+    assert isinstance(sent, PostPayload)
+    assert sent.image_ids == (new_photo, new_other)
+    assert sent.content == (
+        f"Intro\n\n![x](attachment:{new_photo})\n\n"
+        f"![](attachment:{new_other})\n\nattachment:PHoTo111111 in prose\n\n"
+        "![](attachment:NoTSeNT1111)"
+    )

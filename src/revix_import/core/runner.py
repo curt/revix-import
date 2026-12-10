@@ -1,6 +1,7 @@
 """Imports one object of a source, or all of a kind: its places, then its photos, then itself."""
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from hashlib import sha256
@@ -15,6 +16,7 @@ from revix_import.core.report import Report
 from revix_import.core.revix_client import AuthError, Result, RevixError
 
 MAX_REFERENCES = 64
+INLINE_PHOTO = re.compile(r"\]\(attachment:([1-9A-HJ-NP-Za-km-z]{11})\)")
 
 
 class Source[Ref](Protocol):
@@ -100,8 +102,12 @@ class Runner[Ref]:
             self.send_place(place, overwrite=False)
         images = {image.id: image for image in item.images}
         replacement_for = item.id if overwrite else None
-        image_ids = tuple(self.send_image(images[id], replacement_for) for id in payload.image_ids)
-        payload = replace(payload, image_ids=image_ids)
+        sent_ids = {id: self.send_image(images[id], replacement_for) for id in payload.image_ids}
+        payload = replace(
+            payload,
+            image_ids=tuple(sent_ids.values()),
+            content=repoint_inline_photos(payload.content, sent_ids),
+        )
         self.put(
             item.kind,
             item.id,
@@ -187,6 +193,13 @@ def replacement_image_id(source: str, entry_id: str, image: ImageItem, data: byt
     fields = [entry_id, image.id, image.filename, image.content_type, image.alt, image.caption]
     revision = json.dumps([*fields, sha256(data).hexdigest()], ensure_ascii=False)
     return generate_id(f"{source}:image:replacement:{revision}")
+
+
+def repoint_inline_photos(content: str | None, ids: dict[str, str]) -> str | None:
+    """Points `![…](attachment:<id>)` photos at the ids they were sent under."""
+    if content is None:
+        return None
+    return INLINE_PHOTO.sub(lambda m: f"](attachment:{ids.get(m[1], m[1])})", content)
 
 
 def checked_references(payload: EntryPayload) -> EntryPayload:
