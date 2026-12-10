@@ -23,19 +23,21 @@ For a narrow run during work, use `.venv/bin/pytest tests/sources/klaxon/test_ru
 ## Layout
 
 - `src/revix_import/core/`: source-agnostic pieces
-  - `config.py`: settings from the environment and `.env`; real environment variables win
+  - `config.py`: Revix-wide settings from the environment and `.env`; real environment variables win
   - `ids.py`: Base58 and `generate_id`, which must match Revix's deterministic ids
   - `payloads.py`: what each endpoint takes
   - `revix_client.py`: the httpx client, typed errors, and retries
   - `timezones.py`, `mapping.py` (the CSV mapping file), `report.py` (the end-of-run summary)
 - `src/revix_import/sources/klaxon/`: everything Klaxon-specific
+  - `cli.py`: the `klaxon` command group; `config.py`: its settings
   - `refs.py`: parses a UUID, Klaxon id, or URI into a kind and UUID
   - `db.py`: read-only queries
   - `models.py`: row types
   - `mapper.py`: rows to payloads, as pure functions
   - `media.py`: fetches raw photos
   - `runner.py`: sends one object's places, then photos, then the entry
-- `src/revix_import/cli.py`: the Typer app (`revix-import klaxon …`)
+- `src/revix_import/cli.py`: the Typer app, which mounts each source's group
+- `src/revix_import/commands.py`: what every source's commands share: options, settings, exit codes, `run`
 
 Keep source knowledge under `sources/<name>/`. A new source gets its own package there and its own CLI group, and reuses `core/` unchanged where it can.
 

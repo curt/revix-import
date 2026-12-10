@@ -12,6 +12,8 @@ from revix_import import cli
 from revix_import.core.config import Config, from_env
 from revix_import.core.report import Report
 from revix_import.core.revix_client import AuthError, RevixClient
+from revix_import.sources.klaxon import cli as klaxon_cli
+from revix_import.sources.klaxon.config import KlaxonConfig, load_klaxon_config
 from revix_import.sources.klaxon.db import KlaxonDb
 from revix_import.sources.klaxon.media import MediaFetcher
 from revix_import.sources.klaxon.runner import Runner
@@ -60,10 +62,23 @@ class Harness:
 
     @contextmanager
     def open_runner(
-        self, config: Config, *, dry_run: bool, mapping: Path, default_tz: str, report: Report
+        self,
+        config: Config,
+        klaxon_config: KlaxonConfig,
+        *,
+        dry_run: bool,
+        mapping: Path,
+        default_tz: str,
+        report: Report,
     ) -> Iterator[FakeRunner]:
         self.opened.append(
-            {"config": config, "dry_run": dry_run, "mapping": mapping, "default_tz": default_tz}
+            {
+                "config": config,
+                "klaxon_config": klaxon_config,
+                "dry_run": dry_run,
+                "mapping": mapping,
+                "default_tz": default_tz,
+            }
         )
         self.runner = FakeRunner(report, self.ok, self.error)
         yield self.runner
@@ -75,7 +90,7 @@ def harness(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Harness:
     for name, value in ENV.items():
         monkeypatch.setenv(name, value)
     harness = Harness()
-    monkeypatch.setattr(cli, "open_runner", harness.open_runner)
+    monkeypatch.setattr(klaxon_cli, "open_runner", harness.open_runner)
     return harness
 
 
@@ -114,6 +129,7 @@ def test_passes_overwrite_dry_run_mapping_and_zone(harness: Harness) -> None:
     assert opened["mapping"] == Path("runs/one.csv")
     assert opened["default_tz"] == "Asia/Tokyo"
     assert opened["config"].revix_base_url == "https://revix.test"
+    assert opened["klaxon_config"].db_url == ENV["KLAXON_DB_URL"]
     assert result.stdout == "created: 1 (post 1)\nDry run: nothing was sent.\n"
 
 
@@ -271,10 +287,16 @@ def test_open_runner_wires_the_real_parts(monkeypatch: pytest.MonkeyPatch, tmp_p
 
     monkeypatch.setattr(KlaxonDb, "connect", connect)
     config = from_env(tmp_path / "none.env", environ=ENV)
+    klaxon_config = load_klaxon_config(ENV)
     report = Report()
 
-    with cli.open_runner(
-        config, dry_run=False, mapping=tmp_path / "m.csv", default_tz="UTC", report=report
+    with klaxon_cli.open_runner(
+        config,
+        klaxon_config,
+        dry_run=False,
+        mapping=tmp_path / "m.csv",
+        default_tz="UTC",
+        report=report,
     ) as runner:
         assert isinstance(runner, Runner)
         assert isinstance(runner.client, RevixClient)
@@ -289,7 +311,12 @@ def test_open_runner_wires_the_real_parts(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert FakeDb.closed
     assert client.http.is_closed
 
-    with cli.open_runner(
-        config, dry_run=True, mapping=tmp_path / "m.csv", default_tz="UTC", report=report
+    with klaxon_cli.open_runner(
+        config,
+        klaxon_config,
+        dry_run=True,
+        mapping=tmp_path / "m.csv",
+        default_tz="UTC",
+        report=report,
     ) as runner:
         assert runner.client is None

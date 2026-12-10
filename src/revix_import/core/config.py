@@ -9,8 +9,6 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from dotenv import dotenv_values
 
-REQUIRED = ("REVIX_BASE_URL", "KLAXON_DB_URL", "KLAXON_PROFILE_ID", "KLAXON_MEDIA_BASE_URL")
-
 
 class ConfigError(Exception):
     """A setting is missing or unusable."""
@@ -18,37 +16,33 @@ class ConfigError(Exception):
 
 @dataclass(frozen=True)
 class Config:
+    """Settings every source shares: where Revix is and how to reach it."""
+
     revix_base_url: str
     revix_token: str | None
-    klaxon_db_url: str
-    klaxon_profile_id: str
-    klaxon_media_base_url: str
     default_tz: str
     allow_insecure_loopback: bool = False
 
 
 def load_config(environ: Mapping[str, str]) -> Config:
-    values = {
-        name: environ.get(name, "").strip() for name in (*REQUIRED, "REVIX_TOKEN", "DEFAULT_TZ")
-    }
-
-    missing = [name for name in REQUIRED if not values[name]]
-    if missing:
-        raise ConfigError(f"missing settings: {', '.join(missing)}")
-
+    base_url = required(environ, ("REVIX_BASE_URL",))["REVIX_BASE_URL"]
     allow_insecure = environ.get("REVIX_ALLOW_INSECURE_LOOPBACK", "").strip().lower() == "true"
 
     return Config(
-        revix_base_url=validate_revix_url(
-            values["REVIX_BASE_URL"], allow_insecure_loopback=allow_insecure
-        ),
-        revix_token=values["REVIX_TOKEN"] or None,
-        klaxon_db_url=values["KLAXON_DB_URL"],
-        klaxon_profile_id=values["KLAXON_PROFILE_ID"],
-        klaxon_media_base_url=values["KLAXON_MEDIA_BASE_URL"].rstrip("/"),
-        default_tz=known_zone(values["DEFAULT_TZ"] or "UTC"),
+        revix_base_url=validate_revix_url(base_url, allow_insecure_loopback=allow_insecure),
+        revix_token=environ.get("REVIX_TOKEN", "").strip() or None,
+        default_tz=known_zone(environ.get("DEFAULT_TZ", "").strip() or "UTC"),
         allow_insecure_loopback=allow_insecure,
     )
+
+
+def required(environ: Mapping[str, str], names: tuple[str, ...]) -> dict[str, str]:
+    """The named settings, trimmed; fails naming every one that's missing or blank."""
+    values = {name: environ.get(name, "").strip() for name in names}
+    missing = [name for name in names if not values[name]]
+    if missing:
+        raise ConfigError(f"missing settings: {', '.join(missing)}")
+    return values
 
 
 def validate_revix_url(url: str, *, allow_insecure_loopback: bool = False) -> str:
@@ -78,10 +72,16 @@ def validate_revix_url(url: str, *, allow_insecure_loopback: bool = False) -> st
     raise ConfigError("REVIX_BASE_URL must use HTTPS")
 
 
-def from_env(dotenv: Path = Path(".env"), environ: Mapping[str, str] | None = None) -> Config:
-    """Loads settings from `environ` (the process environment by default) over `dotenv`."""
+def read_env(
+    dotenv: Path = Path(".env"), environ: Mapping[str, str] | None = None
+) -> dict[str, str]:
+    """`environ` (the process environment by default) layered over `dotenv`."""
     from_file = {k: v for k, v in dotenv_values(dotenv).items() if v is not None}
-    return load_config({**from_file, **(os.environ if environ is None else environ)})
+    return {**from_file, **(os.environ if environ is None else environ)}
+
+
+def from_env(dotenv: Path = Path(".env"), environ: Mapping[str, str] | None = None) -> Config:
+    return load_config(read_env(dotenv, environ))
 
 
 def known_zone(name: str) -> str:

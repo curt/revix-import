@@ -2,14 +2,18 @@ from pathlib import Path
 
 import pytest
 
-from revix_import.core.config import Config, ConfigError, from_env, load_config
+from revix_import.core.config import (
+    Config,
+    ConfigError,
+    from_env,
+    load_config,
+    read_env,
+    required,
+)
 
 FULL = {
     "REVIX_BASE_URL": "https://revix.example/",
     "REVIX_TOKEN": "rvx_secret",
-    "KLAXON_DB_URL": "postgresql://klaxon@127.0.0.1:54329/klaxon",
-    "KLAXON_PROFILE_ID": "75d5ad05-af00-4ec3-b271-d4c45baf5467",
-    "KLAXON_MEDIA_BASE_URL": "https://media.example//",
     "DEFAULT_TZ": "America/Denver",
 }
 
@@ -22,11 +26,12 @@ def test_loads_every_setting_and_trims_trailing_slashes() -> None:
     assert load_config(FULL) == Config(
         revix_base_url="https://revix.example",
         revix_token="rvx_secret",
-        klaxon_db_url="postgresql://klaxon@127.0.0.1:54329/klaxon",
-        klaxon_profile_id="75d5ad05-af00-4ec3-b271-d4c45baf5467",
-        klaxon_media_base_url="https://media.example",
         default_tz="America/Denver",
     )
+
+
+def test_needs_no_source_settings() -> None:
+    assert load_config({"REVIX_BASE_URL": "https://revix.example"}).revix_token is None
 
 
 def test_token_is_optional_and_blank_means_none() -> None:
@@ -40,29 +45,25 @@ def test_default_zone_is_utc() -> None:
 
 
 def test_trims_whitespace_around_values() -> None:
-    config = load_config({**FULL, "KLAXON_PROFILE_ID": "  abc \n", "REVIX_TOKEN": " t "})
+    config = load_config({**FULL, "DEFAULT_TZ": "  UTC \n", "REVIX_TOKEN": " t "})
 
-    assert config.klaxon_profile_id == "abc"
+    assert config.default_tz == "UTC"
     assert config.revix_token == "t"
 
 
-def test_names_every_missing_or_blank_setting() -> None:
-    env = {**without("REVIX_BASE_URL", "KLAXON_MEDIA_BASE_URL"), "KLAXON_DB_URL": " "}
+def test_requires_the_revix_url() -> None:
+    for env in (without("REVIX_BASE_URL"), {**FULL, "REVIX_BASE_URL": " "}):
+        with pytest.raises(ConfigError, match=r"^missing settings: REVIX_BASE_URL$"):
+            load_config(env)
 
+
+def test_required_trims_and_names_every_missing_or_blank_setting() -> None:
+    env = {"A": " a ", "C": " "}
+
+    assert required({"A": " a "}, ("A",)) == {"A": "a"}
     with pytest.raises(ConfigError) as error:
-        load_config(env)
-
-    assert str(error.value) == (
-        "missing settings: REVIX_BASE_URL, KLAXON_DB_URL, KLAXON_MEDIA_BASE_URL"
-    )
-
-
-@pytest.mark.parametrize(
-    "name", ["REVIX_BASE_URL", "KLAXON_DB_URL", "KLAXON_PROFILE_ID", "KLAXON_MEDIA_BASE_URL"]
-)
-def test_each_required_setting_is_required(name: str) -> None:
-    with pytest.raises(ConfigError, match=f"missing settings: {name}$"):
-        load_config(without(name))
+        required(env, ("A", "B", "C"))
+    assert str(error.value) == "missing settings: B, C"
 
 
 def test_refuses_an_unknown_zone() -> None:
@@ -83,7 +84,7 @@ def test_reads_a_dotenv_file_under_the_real_environment(tmp_path: Path) -> None:
 
     config = from_env(dotenv, environ={"REVIX_TOKEN": "from-env", "DEFAULT_TZ": "Asia/Tokyo"})
 
-    assert config.klaxon_profile_id == FULL["KLAXON_PROFILE_ID"]
+    assert config.revix_base_url == "https://revix.example"
     assert config.revix_token == "from-env"
     assert config.default_tz == "Asia/Tokyo"
 
@@ -101,17 +102,18 @@ def test_uses_the_process_environment_by_default(
     assert from_env(tmp_path / "missing.env") == load_config(FULL)
 
 
-def test_trims_only_slashes_from_base_urls() -> None:
-    env = {
-        **FULL,
-        "REVIX_BASE_URL": "https://revix.example/X/",
-        "KLAXON_MEDIA_BASE_URL": "https://media.example/bucketX/",
-    }
-
-    config = load_config(env)
+def test_trims_only_slashes_from_the_base_url() -> None:
+    config = load_config({**FULL, "REVIX_BASE_URL": "https://revix.example/X/"})
 
     assert config.revix_base_url == "https://revix.example/X"
-    assert config.klaxon_media_base_url == "https://media.example/bucketX"
+
+
+def test_read_env_layers_the_environment_over_the_dotenv_file(tmp_path: Path) -> None:
+    dotenv = tmp_path / ".env"
+    dotenv.write_text("A=file\nB=file\nEMPTY\n")
+
+    assert read_env(dotenv, environ={"B": "env"}) == {"A": "file", "B": "env"}
+    assert read_env(tmp_path / "missing.env", environ={"B": "env"}) == {"B": "env"}
 
 
 def test_http_requires_explicit_loopback_opt_in() -> None:
