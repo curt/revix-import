@@ -4,7 +4,7 @@ This file provides guidance to Claude Code when working in this repository.
 
 ## What this is
 
-A Python CLI that imports content from another system into [Revix](https://github.com/curt/revix) through Revix's import API (`PUT /api/import/{places,images,entries}/:id`, authenticated by an owner API token). The first and only source so far is Klaxon: public posts, check-ins, places, and their photos. `README.md` covers usage; `docs/plan.md` holds the original design and its decisions.
+A Python CLI that imports content from another system into [Revix](https://github.com/curt/revix) through Revix's import API (`PUT /api/import/{places,images,entries}/:id`, authenticated by an owner API token). Two sources: Klaxon (public posts, check-ins, places, and their photos, from its database) and WordPress (published posts from an export file, their HTML turned into Markdown with inline photos). `README.md` covers usage; `docs/plan.md` holds the original design and its decisions.
 
 The API side lives in the Revix repo (`Revix.Imports`, `RevixWeb.ImportController`, `RevixWeb.Plugs.ApiTokenAuth`). When a change here depends on what the API accepts or returns, check it there rather than guessing.
 
@@ -37,6 +37,11 @@ For a narrow run during work, use `.venv/bin/pytest tests/sources/klaxon/test_ru
   - `models.py`: row types
   - `mapper.py`: rows to payloads, as pure functions
   - `runner.py`: `KlaxonSource`, Klaxon as the core runner's source
+- `src/revix_import/sources/wordpress/`: everything WordPress-specific
+  - `wxr.py`: reads the export (with `defusedxml`) and finds posts by id, slug, or URL
+  - `content.py`: Gutenberg HTML to Markdown, photos to `![alt](attachment:<id>)` lines, map shortcodes to a location
+  - `mapper.py`: posts to payloads, as pure functions; `runner.py`: `WordpressSource`
+  - `cli.py`: the `wordpress` command group; `config.py`: its export file setting
 - `src/revix_import/cli.py`: the Typer app, which mounts each source's group
 - `src/revix_import/commands.py`: what every source's commands share: options, settings, exit codes, `run`
 
@@ -61,6 +66,7 @@ Work test-first, and mutation-test new code with `make mutate` (or targeted manu
 - **Runner:** test with fake db, media, and client objects, not real ones.
 - **CLI:** test with Typer's `CliRunner`, including exit codes (0 ok, 1 something failed or Revix refused the token or the source couldn't be reached, 2 a usage or settings mistake).
 - **Klaxon database:** `tests/sources/klaxon/test_db.py` runs only when `KLAXON_TEST_DB_URL` names a scratch PostgreSQL database; each run builds `tests/fixtures/klaxon_schema.sql` in its own schema and drops it. That fixture is a trimmed schema-only dump of Klaxon's tables; update it when a query starts using a new table or column.
+- **WordPress export:** `tests/fixtures/wordpress_export.xml` is hand-written to mirror a real export's shapes. Never commit a real export; it holds drafts and private posts.
 - **Ids:** `tests/fixtures/id_vectors.json` holds input/output pairs captured from Revix's original Elixir implementation. Don't edit them to make a test pass.
 
 ## Style

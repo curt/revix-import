@@ -36,3 +36,5 @@ class EntryItem:
     left_out: tuple[tuple[str, str], ...]
     payload: EntryPayload
     omitted_places: tuple[str, ...] = ()
+    # Other parts left out, as (kind, ref, reason): a map track, a shortcode.
+    notes: tuple[tuple[str, str, str], ...] = ()

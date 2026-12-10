@@ -94,6 +94,8 @@ class Runner[Ref]:
             self.report.left_out("place", place_ref, "not an importable public place")
         for ref, reason in item.left_out:
             self.report.left_out("image", ref, reason)
+        for kind, ref, reason in item.notes:
+            self.report.left_out(kind, ref, reason)
         for place in item.places:
             self.send_place(place, overwrite=False)
         images = {image.id: image for image in item.images}

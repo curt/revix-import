@@ -6,9 +6,11 @@ import typer
 
 from revix_import import __version__
 from revix_import.sources.klaxon.cli import klaxon
+from revix_import.sources.wordpress.cli import wordpress
 
 app = typer.Typer(no_args_is_help=True, help="Import content into Revix through its import API.")
 app.add_typer(klaxon, name="klaxon")
+app.add_typer(wordpress, name="wordpress")
 
 
 def show_version(value: bool) -> None:

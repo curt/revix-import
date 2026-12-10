@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Hand-written, modeled on a real WXR 1.2 export. -->
+<rss version="2.0"
+	xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:wp="http://wordpress.org/export/1.2/"
+>
+<channel>
+	<title>A Blog</title>
+	<link>https://blog.example/</link>
+	<wp:wxr_version>1.2</wp:wxr_version>
+	<wp:base_site_url>https://blog.example</wp:base_site_url>
+
+	<item>
+		<title><![CDATA[Third time&#8217;s not the charm]]></title>
+		<link>https://blog.example/2021/02/07/skull-mesa-again/</link>
+		<guid isPermaLink="false">https://blog.example/?p=28</guid>
+		<content:encoded><![CDATA[<!-- wp:paragraph -->
+<p>Third time’s not always the charm.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:more -->
+<!--more-->
+<!-- /wp:more -->
+
+<!-- wp:image {"id":76,"sizeSlug":"large","linkDestination":"none"} -->
+<figure class="wp-block-image size-large"><img src="https://blog.example/wp-content/uploads/2021/09/mesa-1024x768.jpg" alt="" class="wp-image-76"/><figcaption>Skull Mesa, far away.</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:paragraph -->
+<p>We walked <a href="/2021/01/30/defeat/">again</a>.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:image {"id":77,"sizeSlug":"large"} -->
+<figure class="wp-block-image size-large"><img src="https://blog.example/wp-content/uploads/2021/09/creek-1024x768.png" alt="" class="wp-image-77"/></figure>
+<!-- /wp:image -->
+
+<!-- wp:shortcode -->
+[leaflet-map lat=33.91468449280 lng=-111.9169994655]
+[leaflet-marker]
+<!-- /wp:shortcode -->]]></content:encoded>
+		<wp:post_id>28</wp:post_id>
+		<wp:post_date><![CDATA[2021-02-07 16:04:00]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2021-02-07 23:04:00]]></wp:post_date_gmt>
+		<wp:post_name><![CDATA[skull-mesa-again]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<category domain="category" nicename="uncategorized"><![CDATA[Uncategorized]]></category>
+		<category domain="post_tag" nicename="cave-creek"><![CDATA[Cave Creek]]></category>
+		<category domain="post_tag" nicename="hiking"><![CDATA[Hiking &amp; walking]]></category>
+		<wp:postmeta>
+			<wp:meta_key><![CDATA[_thumbnail_id]]></wp:meta_key>
+			<wp:meta_value><![CDATA[80]]></wp:meta_value>
+		</wp:postmeta>
+	</item>
+
+	<item>
+		<title><![CDATA[Bear Mountain]]></title>
+		<link>https://blog.example/2021/03/01/bear-mountain/</link>
+		<guid isPermaLink="false">https://blog.example/?p=40</guid>
+		<content:encoded><![CDATA[<!-- wp:paragraph -->
+<p>Up and down.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:shortcode -->
+[leaflet-map fitbounds]
+[leaflet-gpx src="https://blog.example/wp-content/uploads/2021/03/bear.gpx"]
+<!-- /wp:shortcode -->
+
+<!-- wp:block {"ref":72} /-->]]></content:encoded>
+		<wp:post_id>40</wp:post_id>
+		<wp:post_date><![CDATA[2021-03-01 10:00:00]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2021-03-01 17:00:00]]></wp:post_date_gmt>
+		<wp:post_name><![CDATA[bear-mountain]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+	</item>
+
+	<item>
+		<title><![CDATA[Unfinished]]></title>
+		<link>https://blog.example/?p=41</link>
+		<guid isPermaLink="false">https://blog.example/?p=41</guid>
+		<content:encoded><![CDATA[<p>Draft</p>]]></content:encoded>
+		<wp:post_id>41</wp:post_id>
+		<wp:post_date_gmt><![CDATA[0000-00-00 00:00:00]]></wp:post_date_gmt>
+		<wp:post_name><![CDATA[]]></wp:post_name>
+		<wp:status><![CDATA[draft]]></wp:status>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+	</item>
+
+	<item>
+		<title><![CDATA[Just us]]></title>
+		<link>https://blog.example/2021/03/02/just-us/</link>
+		<guid isPermaLink="false">https://blog.example/?p=42</guid>
+		<content:encoded><![CDATA[<p>Private</p>]]></content:encoded>
+		<wp:post_id>42</wp:post_id>
+		<wp:post_date_gmt><![CDATA[2021-03-02 00:00:00]]></wp:post_date_gmt>
+		<wp:post_name><![CDATA[just-us]]></wp:post_name>
+		<wp:status><![CDATA[private]]></wp:status>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+	</item>
+
+	<item>
+		<title><![CDATA[Locked]]></title>
+		<link>https://blog.example/2021/03/03/locked/</link>
+		<guid isPermaLink="false">https://blog.example/?p=43</guid>
+		<content:encoded><![CDATA[<p>Secret</p>]]></content:encoded>
+		<wp:post_id>43</wp:post_id>
+		<wp:post_date_gmt><![CDATA[2021-03-03 00:00:00]]></wp:post_date_gmt>
+		<wp:post_name><![CDATA[locked]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[hunter2]]></wp:post_password>
+	</item>
+
+	<item>
+		<title><![CDATA[About]]></title>
+		<link>https://blog.example/about/</link>
+		<guid isPermaLink="false">https://blog.example/?page_id=44</guid>
+		<content:encoded><![CDATA[<p>About us</p>]]></content:encoded>
+		<wp:post_id>44</wp:post_id>
+		<wp:post_date_gmt><![CDATA[2020-01-01 00:00:00]]></wp:post_date_gmt>
+		<wp:post_name><![CDATA[about]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_type><![CDATA[page]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+	</item>
+
+	<item>
+		<title><![CDATA[Skull Mesa at dawn]]></title>
+		<link>https://blog.example/2021/02/07/skull-mesa-again/mesa/</link>
+		<guid isPermaLink="false">https://blog.example/wp-content/uploads/2021/09/mesa.jpg</guid>
+		<wp:post_id>76</wp:post_id>
+		<wp:status><![CDATA[inherit]]></wp:status>
+		<wp:post_parent>28</wp:post_parent>
+		<wp:post_type><![CDATA[attachment]]></wp:post_type>
+		<wp:attachment_url><![CDATA[https://blog.example/wp-content/uploads/2021/09/mesa.jpg]]></wp:attachment_url>
+	</item>
+
+	<item>
+		<title><![CDATA[creek]]></title>
+		<link>https://blog.example/2021/02/07/skull-mesa-again/creek/</link>
+		<guid isPermaLink="false">https://blog.example/wp-content/uploads/2021/09/creek.png</guid>
+		<wp:post_id>77</wp:post_id>
+		<wp:status><![CDATA[inherit]]></wp:status>
+		<wp:post_type><![CDATA[attachment]]></wp:post_type>
+		<wp:attachment_url><![CDATA[https://blog.example/wp-content/uploads/2021/09/creek-scaled.png]]></wp:attachment_url>
+		<wp:postmeta>
+			<wp:meta_key><![CDATA[_wp_attachment_image_alt]]></wp:meta_key>
+			<wp:meta_value><![CDATA[A trickle of water]]></wp:meta_value>
+		</wp:postmeta>
+	</item>
+
+	<item>
+		<title><![CDATA[trailhead]]></title>
+		<link>https://blog.example/trailhead/</link>
+		<guid isPermaLink="false">https://blog.example/wp-content/uploads/2021/09/trailhead.jpeg</guid>
+		<wp:post_id>80</wp:post_id>
+		<wp:status><![CDATA[inherit]]></wp:status>
+		<wp:post_type><![CDATA[attachment]]></wp:post_type>
+		<wp:attachment_url><![CDATA[https://blog.example/wp-content/uploads/2021/09/trailhead.jpeg]]></wp:attachment_url>
+		<wp:postmeta>
+			<wp:meta_key><![CDATA[_wp_attachment_image_alt]]></wp:meta_key>
+			<wp:meta_value><![CDATA[The trailhead sign]]></wp:meta_value>
+		</wp:postmeta>
+	</item>
+
+	<item>
+		<title><![CDATA[bear]]></title>
+		<link>https://blog.example/bear-gpx/</link>
+		<guid isPermaLink="false">https://blog.example/wp-content/uploads/2021/03/bear.gpx</guid>
+		<wp:post_id>90</wp:post_id>
+		<wp:status><![CDATA[inherit]]></wp:status>
+		<wp:post_type><![CDATA[attachment]]></wp:post_type>
+		<wp:attachment_url><![CDATA[https://blog.example/wp-content/uploads/2021/03/bear.gpx]]></wp:attachment_url>
+	</item>
+</channel>
+</rss>
